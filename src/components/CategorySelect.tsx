@@ -175,18 +175,18 @@ export const CategorySelect: React.FC<CategorySelectProps> = ({
         type="button"
         id="category-selector-trigger"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full px-3.5 py-2.5 bg-zinc-800/90 hover:bg-zinc-800 border rounded-xl text-left flex items-center justify-between transition-all cursor-pointer ${
+        className={`w-full px-3 py-2 bg-zinc-800/90 hover:bg-zinc-800 border rounded-xl text-left flex items-center justify-between transition-all cursor-pointer ${
           error ? 'border-rose-500 bg-rose-950/20' : isOpen ? 'border-lime-400 ring-2 ring-lime-400/20' : 'border-zinc-700'
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           {selectedCategory ? (
             <>
               <div
-                className="w-6 h-6 rounded-lg flex items-center justify-center text-white shrink-0 shadow-xs"
+                className="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0 shadow-xs"
                 style={{ backgroundColor: selectedCategory.color || '#10B981' }}
               >
-                <CategoryIcon name={selectedCategory.iconName || 'Tag'} className="w-3.5 h-3.5" />
+                <CategoryIcon name={selectedCategory.iconName || 'Tag'} className="w-3 h-3" />
               </div>
               <span className="font-semibold text-white text-xs truncate">
                 {selectedCategory.name}
@@ -194,11 +194,11 @@ export const CategorySelect: React.FC<CategorySelectProps> = ({
             </>
           ) : (
             <span className="text-zinc-500 text-xs font-medium">
-              Selecione ou crie uma categoria...
+              Selecione...
             </span>
           )}
         </div>
-        <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform shrink-0 ml-2 ${isOpen ? 'rotate-180 text-lime-400' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform shrink-0 ml-1.5 ${isOpen ? 'rotate-180 text-lime-400' : ''}`} />
       </button>
 
       {error && <p className="text-rose-400 text-xs mt-1">{error}</p>}
@@ -207,7 +207,7 @@ export const CategorySelect: React.FC<CategorySelectProps> = ({
       {isOpen && (
         <div 
           id="category-dropdown-popover"
-          className="absolute left-0 right-0 top-full mt-2 z-50 bg-zinc-900 border border-zinc-750 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[380px]"
+          className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-zinc-900 border border-zinc-750 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[250px]"
         >
           {/* Campo de Busca / Digitação de Nova Categoria */}
           <div className="p-2.5 border-b border-zinc-800 bg-zinc-950/80">

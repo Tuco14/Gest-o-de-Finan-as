@@ -119,6 +119,18 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     }
   }, [isOpen, editingTransaction, initialType, currentMonth, categories, accounts]);
 
+  // Fechar com tecla Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   // Filtrar categorias aplicáveis
@@ -178,335 +190,341 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      onClick={e => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       <div 
         id="transaction-modal"
-        className="bg-zinc-900 rounded-3xl w-full max-w-lg shadow-2xl border border-zinc-800 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200"
+        className="bg-zinc-900 rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl border border-zinc-800 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200"
       >
-        {/* Header do Modal */}
-        <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
+        {/* Header do Modal (sempre visível) */}
+        <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between shrink-0 bg-zinc-900">
           <div className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-white ${
+            <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-white ${
               type === 'income' ? 'bg-emerald-500' : 'bg-rose-500'
             }`}>
               {type === 'income' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownLeft className="w-4 h-4" />}
             </div>
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-sm font-bold text-white">
               {editingTransaction ? 'Editar Lançamento' : 'Novo Lançamento'}
             </h3>
           </div>
           <button
+            type="button"
             id="close-modal-btn"
             onClick={onClose}
-            className="p-1.5 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
+            aria-label="Fechar modal"
+            className="p-1.5 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          {/* Alternador de Tipo (Receita / Despesa) */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-800/80 rounded-2xl border border-zinc-700/80">
-            <button
-              type="button"
-              id="type-expense-btn"
-              onClick={() => {
-                setType('expense');
-                const cat = categories.find(c => c.type === 'expense');
-                if (cat) setCategoryId(cat.id);
-              }}
-              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                type === 'expense'
-                  ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-xs'
-                  : 'text-zinc-400 hover:text-white border border-transparent'
-              }`}
-            >
-              <ArrowDownLeft className="w-3.5 h-3.5" />
-              <span>Despesa</span>
-            </button>
-            <button
-              type="button"
-              id="type-income-btn"
-              onClick={() => {
-                setType('income');
-                const cat = categories.find(c => c.type === 'income');
-                if (cat) setCategoryId(cat.id);
-                // Se a data atual não pertencer ao mês ativo, ajusta para o 5º dia útil do mês ativo
-                if (!date || !date.startsWith(currentMonth)) {
-                  setDate(`${currentMonth}-05`);
-                }
-                setCycleMonth(currentMonth);
-              }}
-              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                type === 'income'
-                  ? 'bg-lime-400/20 text-lime-400 border border-lime-400/40 shadow-xs'
-                  : 'text-zinc-400 hover:text-white border border-transparent'
-              }`}
-            >
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>Receita</span>
-            </button>
-          </div>
-
-          {/* Campo de Valor */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide">
-              Valor (R$) *
-            </label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-zinc-500 text-lg">
-                R$
-              </span>
-              <input
-                id="transaction-amount-input"
-                type="number"
-                step="0.01"
-                min="0.01"
-                placeholder="0,00"
-                value={amount}
-                onChange={e => {
-                  setAmount(e.target.value);
-                  if (errors.amount) setErrors(prev => ({ ...prev, amount: '' }));
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          {/* Corpo com rolagem interna para caber confortavelmente em telas de notebook */}
+          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+            {/* Alternador de Tipo (Receita / Despesa) */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-zinc-800/80 rounded-xl border border-zinc-700/80">
+              <button
+                type="button"
+                id="type-expense-btn"
+                onClick={() => {
+                  setType('expense');
+                  const cat = categories.find(c => c.type === 'expense');
+                  if (cat) setCategoryId(cat.id);
                 }}
-                className={`w-full pl-12 pr-4 py-3 bg-zinc-800/90 border rounded-2xl text-xl font-bold text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 transition-all ${
-                  errors.amount ? 'border-rose-500 bg-rose-950/30' : 'border-zinc-700'
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                  type === 'expense'
+                    ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-xs'
+                    : 'text-zinc-400 hover:text-white border border-transparent'
                 }`}
-                autoFocus
-              />
-            </div>
-            {errors.amount && <p className="text-rose-400 text-xs mt-1">{errors.amount}</p>}
-          </div>
-
-          {/* Descrição */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide">
-              Descrição *
-            </label>
-            <input
-              id="transaction-description-input"
-              type="text"
-              placeholder="Ex: Supermercado, Salário, Conta de Luz..."
-              value={description}
-              onChange={e => {
-                setDescription(e.target.value);
-                if (errors.description) setErrors(prev => ({ ...prev, description: '' }));
-              }}
-              className={`w-full px-4 py-2.5 bg-zinc-800/90 border rounded-xl text-sm font-medium text-white placeholder-zinc-500 focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 transition-all ${
-                errors.description ? 'border-rose-500 bg-rose-950/30' : 'border-zinc-700'
-              }`}
-            />
-            {errors.description && <p className="text-rose-400 text-xs mt-1">{errors.description}</p>}
-          </div>
-
-          {/* Categoria e Data em 2 colunas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide flex items-center justify-between">
-                <span className="flex items-center gap-1">
-                  <Tag className="w-3.5 h-3.5 text-zinc-400" />
-                  <span>Categoria *</span>
-                </span>
-                <span className="text-[10px] text-zinc-400 font-normal">
-                  Criar / Apagar
-                </span>
-              </label>
-              <CategorySelect
-                categories={categories}
-                selectedCategoryId={categoryId}
-                onSelectCategory={id => {
-                  setCategoryId(id);
-                  if (errors.categoryId) setErrors(prev => ({ ...prev, categoryId: '' }));
-                }}
-                transactionType={type}
-                onAddCategory={onAddCategory}
-                onDeleteCategory={onDeleteCategory}
-                error={errors.categoryId}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Data *</span>
-              </label>
-              <input
-                id="transaction-date-input"
-                type="date"
-                value={date}
-                onChange={e => {
-                  const newDate = e.target.value;
-                  setDate(newDate);
-                  if (errors.date) setErrors(prev => ({ ...prev, date: '' }));
-                  if (newDate) {
-                    const dateMonth = newDate.substring(0, 7);
-                    if (dateMonth === currentMonth) {
-                      setCycleMonth(currentMonth);
-                    }
+              >
+                <ArrowDownLeft className="w-3.5 h-3.5" />
+                <span>Despesa</span>
+              </button>
+              <button
+                type="button"
+                id="type-income-btn"
+                onClick={() => {
+                  setType('income');
+                  const cat = categories.find(c => c.type === 'income');
+                  if (cat) setCategoryId(cat.id);
+                  if (!date || !date.startsWith(currentMonth)) {
+                    setDate(`${currentMonth}-05`);
                   }
+                  setCycleMonth(currentMonth);
                 }}
-                className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer"
-              />
-            </div>
-          </div>
-
-          {/* Ciclo Financeiro / Mês de Referência */}
-          <div className="bg-zinc-850/80 border border-zinc-750/70 rounded-2xl p-3 text-xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="font-semibold text-zinc-300 flex items-center gap-1.5">
-                <Calendar className={`w-3.5 h-3.5 ${type === 'income' ? 'text-emerald-400' : 'text-lime-400'}`} />
-                <span>{type === 'income' ? 'Mês de Referência da Receita' : 'Ciclo Salarial / Mês de Referência'}</span>
-              </span>
-              <span className="text-[10px] text-zinc-400">
-                {type === 'income' ? 'Contabilizar em qual mês?' : 'Qual salário paga esse gasto?'}
-              </span>
-            </div>
-            <select
-              id="transaction-cycle-month-select"
-              value={cycleMonth}
-              onChange={e => setCycleMonth(e.target.value)}
-              className="w-full px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-xs font-semibold text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer"
-            >
-              <option value={currentMonth}>
-                {type === 'income'
-                  ? `Receita de ${formatMonthYear(currentMonth)} (Mês Ativo)`
-                  : `Ciclo de ${formatMonthYear(currentMonth)} (Salário de ${formatMonthYear(currentMonth)})`}
-              </option>
-              {date && date.substring(0, 7) !== currentMonth && (
-                <option value={date.substring(0, 7)}>
-                  {type === 'income'
-                    ? `Receita de ${formatMonthYear(date.substring(0, 7))}`
-                    : `Ciclo de ${formatMonthYear(date.substring(0, 7))} (Salário de ${formatMonthYear(date.substring(0, 7))})`}
-                </option>
-              )}
-            </select>
-            <p className="text-[10px] text-zinc-400 mt-1.5 leading-relaxed">
-              {type === 'income'
-                ? `💡 Esta receita será contabilizada nos totais e no fluxo de caixa de ${formatMonthYear(cycleMonth)}.`
-                : cycleMonth === currentMonth
-                ? `💡 Computado no ciclo de ${formatMonthYear(currentMonth)} — ideal para compras feitas até o 5º dia útil pagas com o salário anterior.`
-                : `💡 Computado no novo ciclo de ${formatMonthYear(cycleMonth)}.`}
-            </p>
-          </div>
-
-          {/* Conta e Método de Pagamento */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                <Wallet className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Conta / Carteira</span>
-              </label>
-              <select
-                id="transaction-account-select"
-                value={accountId}
-                onChange={e => setAccountId(e.target.value)}
-                className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer"
-              >
-                {accounts.map(acc => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} ({acc.institution})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-                <CreditCard className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Método de Pagamento</span>
-              </label>
-              <select
-                id="transaction-payment-method-select"
-                value={paymentMethod}
-                onChange={e => setPaymentMethod(e.target.value as PaymentMethod)}
-                className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer"
-              >
-                <option value="Pix">Pix</option>
-                <option value="Cartão">Cartão</option>
-                <option value="Boleto">Boleto</option>
-                <option value="Transferência">Transferência</option>
-                <option value="Dinheiro">Dinheiro</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Status do Lançamento */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide">
-              Status da Transação
-            </label>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                id="status-paid-btn"
-                onClick={() => setStatus('paid')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                  status === 'paid'
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                    : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-750'
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                  type === 'income'
+                    ? 'bg-lime-400/20 text-lime-400 border border-lime-400/40 shadow-xs'
+                    : 'text-zinc-400 hover:text-white border border-transparent'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{type === 'income' ? 'Já Recebido' : 'Já Pago'}</span>
-              </button>
-              <button
-                type="button"
-                id="status-pending-btn"
-                onClick={() => setStatus('pending')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                  status === 'pending'
-                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
-                    : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-750'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                <span>Pendente / Agendado</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span>Receita</span>
               </button>
             </div>
-          </div>
 
-          {/* Opção para despesas apenas de controle (ex: faculdade ou desconto em folha) */}
-          {type === 'expense' && (
-            <div className="p-3 bg-zinc-800/60 rounded-xl border border-zinc-700/70 flex items-center justify-between gap-3">
+            {/* Valor e Data lado a lado */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <span className="text-xs font-semibold text-zinc-200 block">
-                  Debitar do Saldo Disponível da Conta?
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide">
+                  Valor (R$) *
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-zinc-500 text-sm">
+                    R$
+                  </span>
+                  <input
+                    id="transaction-amount-input"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="0,00"
+                    value={amount}
+                    onChange={e => {
+                      setAmount(e.target.value);
+                      if (errors.amount) setErrors(prev => ({ ...prev, amount: '' }));
+                    }}
+                    className={`w-full pl-9 pr-3 py-2 bg-zinc-800/90 border rounded-xl text-base font-bold text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 transition-all ${
+                      errors.amount ? 'border-rose-500 bg-rose-950/30' : 'border-zinc-700'
+                    }`}
+                    autoFocus
+                  />
+                </div>
+                {errors.amount && <p className="text-rose-400 text-[11px] mt-0.5">{errors.amount}</p>}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide flex items-center gap-1">
+                  <Calendar className="w-3 h-3 text-zinc-400" />
+                  <span>Data *</span>
+                </label>
+                <input
+                  id="transaction-date-input"
+                  type="date"
+                  value={date}
+                  onChange={e => {
+                    const newDate = e.target.value;
+                    setDate(newDate);
+                    if (errors.date) setErrors(prev => ({ ...prev, date: '' }));
+                    if (newDate) {
+                      const dateMonth = newDate.substring(0, 7);
+                      if (dateMonth === currentMonth) {
+                        setCycleMonth(currentMonth);
+                      }
+                    }
+                  }}
+                  className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer h-[42px]"
+                />
+                {errors.date && <p className="text-rose-400 text-[11px] mt-0.5">{errors.date}</p>}
+              </div>
+            </div>
+
+            {/* Descrição */}
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide">
+                Descrição *
+              </label>
+              <input
+                id="transaction-description-input"
+                type="text"
+                placeholder="Ex: Supermercado, Salário, Conta de Luz..."
+                value={description}
+                onChange={e => {
+                  setDescription(e.target.value);
+                  if (errors.description) setErrors(prev => ({ ...prev, description: '' }));
+                }}
+                className={`w-full px-3 py-2 bg-zinc-800/90 border rounded-xl text-xs font-medium text-white placeholder-zinc-500 focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 transition-all ${
+                  errors.description ? 'border-rose-500 bg-rose-950/30' : 'border-zinc-700'
+                }`}
+              />
+              {errors.description && <p className="text-rose-400 text-[11px] mt-0.5">{errors.description}</p>}
+            </div>
+
+            {/* Categoria e Conta/Carteira em 2 colunas */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide flex items-center justify-between">
+                  <span className="flex items-center gap-1">
+                    <Tag className="w-3 h-3 text-zinc-400" />
+                    <span>Categoria *</span>
+                  </span>
+                  <span className="text-[10px] text-zinc-400 font-normal">
+                    Criar / Apagar
+                  </span>
+                </label>
+                <CategorySelect
+                  categories={categories}
+                  selectedCategoryId={categoryId}
+                  onSelectCategory={id => {
+                    setCategoryId(id);
+                    if (errors.categoryId) setErrors(prev => ({ ...prev, categoryId: '' }));
+                  }}
+                  transactionType={type}
+                  onAddCategory={onAddCategory}
+                  onDeleteCategory={onDeleteCategory}
+                  error={errors.categoryId}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide flex items-center gap-1">
+                  <Wallet className="w-3 h-3 text-zinc-400" />
+                  <span>Conta / Carteira</span>
+                </label>
+                <select
+                  id="transaction-account-select"
+                  value={accountId}
+                  onChange={e => setAccountId(e.target.value)}
+                  className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer h-[38px]"
+                >
+                  {accounts.map(acc => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name} ({acc.institution})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Ciclo Financeiro / Mês de Referência */}
+            <div className="bg-zinc-850/80 border border-zinc-750/70 rounded-xl p-2.5 text-xs">
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-semibold text-zinc-300 text-[11px] flex items-center gap-1">
+                  <Calendar className={`w-3 h-3 ${type === 'income' ? 'text-emerald-400' : 'text-lime-400'}`} />
+                  <span>{type === 'income' ? 'Mês da Receita' : 'Ciclo Salarial'}</span>
                 </span>
-                <span className="text-[10px] text-zinc-400 block mt-0.5 leading-relaxed">
-                  Desmarque caso este gasto já tenha sido descontado do seu salário em folha (ex: faculdade, benefícios) ou sirva apenas para acompanhamento de gastos.
+                <span className="text-[10px] text-zinc-400">
+                  {type === 'income' ? 'Contabilizar em qual mês?' : 'Qual salário paga?'}
                 </span>
               </div>
+              <select
+                id="transaction-cycle-month-select"
+                value={cycleMonth}
+                onChange={e => setCycleMonth(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-zinc-900 border border-zinc-700 rounded-lg text-xs font-semibold text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer"
+              >
+                <option value={currentMonth}>
+                  {type === 'income'
+                    ? `Receita de ${formatMonthYear(currentMonth)} (Mês Ativo)`
+                    : `Ciclo de ${formatMonthYear(currentMonth)} (Salário de ${formatMonthYear(currentMonth)})`}
+                </option>
+                {date && date.substring(0, 7) !== currentMonth && (
+                  <option value={date.substring(0, 7)}>
+                    {type === 'income'
+                      ? `Receita de ${formatMonthYear(date.substring(0, 7))}`
+                      : `Ciclo de ${formatMonthYear(date.substring(0, 7))} (Salário de ${formatMonthYear(date.substring(0, 7))})`}
+                  </option>
+                )}
+              </select>
+            </div>
+
+            {/* Método de Pagamento e Status em 2 colunas */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide flex items-center gap-1">
+                  <CreditCard className="w-3 h-3 text-zinc-400" />
+                  <span>Pagamento</span>
+                </label>
+                <select
+                  id="transaction-payment-method-select"
+                  value={paymentMethod}
+                  onChange={e => setPaymentMethod(e.target.value as PaymentMethod)}
+                  className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400 cursor-pointer"
+                >
+                  <option value="Pix">Pix</option>
+                  <option value="Cartão">Cartão</option>
+                  <option value="Boleto">Boleto</option>
+                  <option value="Transferência">Transferência</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide">
+                  Status
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    id="status-paid-btn"
+                    onClick={() => setStatus('paid')}
+                    className={`flex items-center justify-center gap-1 py-2 px-2 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
+                      status === 'paid'
+                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                        : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-750'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span className="truncate">{type === 'income' ? 'Recebido' : 'Pago'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="status-pending-btn"
+                    onClick={() => setStatus('pending')}
+                    className={`flex items-center justify-center gap-1 py-2 px-2 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
+                      status === 'pending'
+                        ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
+                        : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-750'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+                    <span className="truncate">Pendente</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Opção para despesas apenas de controle (ex: faculdade ou desconto em folha) */}
+            {type === 'expense' && (
+              <label className="p-2.5 bg-zinc-800/60 rounded-xl border border-zinc-700/70 flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                  <span className="text-[11px] font-semibold text-zinc-200 block">
+                    Debitar do Saldo Disponível da Conta?
+                  </span>
+                  <span className="text-[10px] text-zinc-400 block leading-snug">
+                    Desmarque se já foi descontado em folha ou for apenas para controle.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={affectsBalance}
+                  onChange={e => setAffectsBalance(e.target.checked)}
+                  className="w-4 h-4 accent-lime-400 rounded-sm cursor-pointer shrink-0"
+                />
+              </label>
+            )}
+
+            {/* Observações / Notas */}
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-300 mb-1 uppercase tracking-wide flex items-center gap-1">
+                <FileText className="w-3 h-3 text-zinc-400" />
+                <span>Observações (Opcional)</span>
+              </label>
               <input
-                type="checkbox"
-                checked={affectsBalance}
-                onChange={e => setAffectsBalance(e.target.checked)}
-                className="w-4 h-4 accent-lime-400 rounded-sm cursor-pointer shrink-0"
+                id="transaction-notes-input"
+                type="text"
+                placeholder="Ex: Parcela 1 de 3, reembolsável..."
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white placeholder-zinc-500 focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400"
               />
             </div>
-          )}
-
-          {/* Observações / Notas */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5 uppercase tracking-wide flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-zinc-400" />
-              <span>Observações (Opcional)</span>
-            </label>
-            <input
-              id="transaction-notes-input"
-              type="text"
-              placeholder="Ex: Parcela 1 de 3, reembolsável pela empresa..."
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              className="w-full px-4 py-2 bg-zinc-800 border border-zinc-700 rounded-xl text-xs font-medium text-white placeholder-zinc-500 focus:outline-hidden focus:ring-2 focus:ring-lime-400/20 focus:border-lime-400"
-            />
           </div>
 
-          {/* Footer Ações: Botão principal em Verde Limão Amarelado */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-800">
+          {/* Footer Ações (sempre visível e clicável) */}
+          <div className="px-4 py-3 border-t border-zinc-800 bg-zinc-900 flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               id="cancel-modal-btn"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-zinc-700 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-zinc-700 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
             >
               Cancelar
             </button>
@@ -514,7 +532,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               type="submit"
               id="save-transaction-btn"
               disabled={isSubmitting}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold text-zinc-950 transition-all cursor-pointer active:scale-98 ${
+              className={`px-5 py-2 rounded-xl text-xs font-bold text-zinc-950 transition-all cursor-pointer active:scale-98 ${
                 isSubmitting ? 'bg-zinc-600 opacity-60 cursor-not-allowed' : 'bg-lime-400 hover:bg-lime-300 shadow-md shadow-lime-400/20'
               }`}
             >
